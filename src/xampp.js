@@ -115,7 +115,9 @@ function findWatchRoot(folder, page) {
 // PHP's own server, run as the current user: works in any folder, also a private one.
 function startPhpServer(folder, phpPath) {
   return new Promise((resolve, reject) => {
-    const php = spawn(phpPath, ['-S', '127.0.0.1:0', '-t', folder], { windowsHide: true });
+    // Paths in XAMPP's php.ini on Windows have no drive letter, so PHP has to run on XAMPP's drive.
+    const options = { cwd: path.dirname(phpPath), windowsHide: true };
+    const php = spawn(phpPath, ['-S', '127.0.0.1:0', '-t', folder], options);
     let output = '';
     let isStarted = false;
     const onOutput = (chunk) => {

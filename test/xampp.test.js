@@ -247,6 +247,13 @@ test('startPhpServer reports a server that cannot start', needsPhp, async () => 
   await assert.rejects(startPhpServer(path.join(tmp, 'missing'), php), /missing/);
 });
 
+// On Windows the real PHP is checked by test/e2e.
+test('startPhpServer runs PHP in its own folder', { skip: process.platform === 'win32' }, async () => {
+  const fakePhp = path.join(projects, 'php');
+  fs.writeFileSync(fakePhp, '#!/bin/sh\npwd\n', { mode: 0o755 });
+  await assert.rejects(startPhpServer(tmp, fakePhp), { message: fs.realpathSync(projects) });
+});
+
 test('findWatchRoot watches the opened folder', () => {
   const page = touch(projects, 'pages', 'index.php');
   assert.equal(findWatchRoot(projects, page), projects);
