@@ -84,6 +84,7 @@ Jak to wyglądało w tym projekcie:
 - **Jasne granice.** Wymagałem, żeby wtyczka nic nie zostawiała w systemie. Wcześniejsza wersja linkowała foldery projektów do `htdocs`, obecna już tego nie robi.
 - **Rozumiem, co publikuję.** Pytałem, czemu strona ma inny port, czy formularze dalej działają, jak PHP łączy się z MySQL i na jakiej zasadzie działa całość. Odpowiedzi są w sekcji „Jak to działa”.
 - **Dowody zamiast obietnic.** Mój agent jest ustawiony tak, że najpierw pisze test, który nie przechodzi, a dopiero potem kod. Gotowa wtyczka była też uruchamiana w osobnych oknach VS Code z prawdziwą przeglądarką. Wyszły w ten sposób prawdziwe błędy, np. zepsute adresy folderów ze znakiem `#` w nazwie.
+- **Pomiar zamiast zgadywania.** Przed wydaniem poprosiłem o przeprowadzenie wszystkich testów, także na czystych komputerach z prawdziwym XAMPP-em. Na Windowsie MySQL czasem się nie uruchamiał. Pierwsze wyjaśnienie agenta okazało się błędne, gdy zostało zmierzone. Stary sposób uruchamiania MySQL zadziałał 66 razy na 90, obecny 120 razy na 120.
 - **Sprawdzenie, co już istnieje.** Przed publikacją zapytałem o podobne projekty. Są wymienione niżej.
 - **Prywatne oddzielone od publicznego.** Moja własna wersja korzysta z osobistego aliasu w terminalu. W tym repozytorium zastąpiły go standardowe komendy XAMPP-a i ustawienia.
 - **Review przed publikacją.** Nic nie trafiło na GitHuba, dopóki nie dostałem gotowego repozytorium do sprawdzenia.
@@ -104,7 +105,7 @@ npm run package   # buduje oba pliki VSIX w dist/ (wymaga bash i zip)
 | [`src/live.js`](src/live.js) | Pośrednik i odświeżanie |
 | [`src/platform/`](src/platform) | Jedyny kod, który różni się między Windowsem a Linuksem |
 
-Testy uruchamiają się na Windowsie i Linuksie po każdym pushu. [Osobny test](.github/workflows/windows-xampp.yml) uruchamia prawdziwego XAMPP-a na Windowsie i otwiera strony, które czytają dane z MySQL.
+Testy uruchamiają się na Windowsie i Linuksie po każdym pushu. [Osobny test](.github/workflows/xampp.yml) instaluje gotowe paczki w VS Code na czystym Windowsie i Linuksie z prawdziwym XAMPP-em. Wtyczka musi sama uruchomić XAMPP-a, otworzyć stronę, która czyta dane z MySQL, i odświeżyć ją w przeglądarce po zmianie.
 
 ## Podobne projekty
 

@@ -84,6 +84,7 @@ What that looked like in this project:
 - **Clear limits.** I required that the extension leaves nothing behind in the system. An earlier version linked project folders into `htdocs`; the current one does not.
 - **Understanding what I ship.** I asked why the page uses another port, whether forms still work, how MySQL is reached and how the whole thing works. "How it works" above answers those questions.
 - **Evidence instead of promises.** My agent is set up to write a failing test first and the code second. The finished extension was also run in separate VS Code windows with a real browser. This caught real bugs, such as broken addresses for folders with `#` in the name.
+- **Measuring instead of guessing.** Before the release I asked for every check to be run, also on clean computers with a real XAMPP. On Windows, MySQL sometimes failed to start. The agent's first explanation turned out to be wrong once it was measured. The old way of starting MySQL worked 66 times out of 90, the current one 120 times out of 120.
 - **Checking what already exists.** Before publishing I asked for similar projects. They are listed below.
 - **Private and public kept apart.** My own version relies on a personal shell alias. For this repository it was replaced with standard XAMPP commands and settings.
 - **Review before publishing.** Nothing was pushed until I had the finished repository to review.
@@ -104,7 +105,7 @@ npm run package   # builds both VSIX files into dist/ (needs bash and zip)
 | [`src/live.js`](src/live.js) | Proxy and live refresh |
 | [`src/platform/`](src/platform) | The only code that differs between Windows and Linux |
 
-The tests run on Windows and Linux after every push. A [separate check](.github/workflows/windows-xampp.yml) starts a real XAMPP on Windows and opens pages that read from MySQL.
+The tests run on Windows and Linux after every push. A [separate check](.github/workflows/xampp.yml) installs the finished packages in VS Code on clean Windows and Linux machines with a real XAMPP. The extension has to start XAMPP, open a page that reads from MySQL and refresh it in the browser after a change.
 
 ## Similar projects
 

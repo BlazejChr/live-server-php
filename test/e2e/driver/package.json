@@ -1,0 +1,7 @@
+{
+  "name": "e2e-driver",
+  "publisher": "test",
+  "version": "0.0.1",
+  "description": "Empty extension: VS Code runs tests only next to an extension under development.",
+  "engines": { "vscode": "^1.100.0" }
+}

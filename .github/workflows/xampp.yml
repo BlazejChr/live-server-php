@@ -1,0 +1,104 @@
+# Installs the finished packages in a real VS Code, with a real XAMPP and a real browser.
+# The downloads are large, so it runs only by hand or when the extension changes.
+name: XAMPP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - package.json
+      - scripts/**
+      - test/e2e/**
+      - .github/workflows/xampp.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm run package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: dist/*.vsix
+
+  e2e:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            xampp: /opt/lampp
+            mysqladmin: /opt/lampp/bin/mysqladmin
+            node: xvfb-run -a node
+            browser: firefox
+          - os: windows-latest
+            xampp: C:/xampp
+            mysqladmin: C:/xampp/mysql/bin/mysqladmin.exe
+            node: node
+            browser: ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30 # the XAMPP installer for Linux alone can take over 5
+    env:
+      E2E_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+          path: dist
+
+      - name: Download XAMPP and VS Code (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -sSL --fail --retry 3 -o xampp.run "https://downloads.sourceforge.net/project/xampp/XAMPP%20Linux/8.2.12/xampp-linux-x64-8.2.12-0-installer.run"
+          curl -sSL --fail --retry 3 -o vscode.tar.gz "https://update.code.visualstudio.com/latest/linux-x64/stable"
+          ls -l xampp.run vscode.tar.gz
+
+      - name: Install XAMPP and VS Code (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x xampp.run
+          sudo ./xampp.run --mode unattended </dev/null
+          sudo install -d -o "$USER" "/opt/lampp/htdocs/my project"
+          mkdir "$RUNNER_TEMP/vscode"
+          tar -xzf vscode.tar.gz -C "$RUNNER_TEMP/vscode" --strip-components=1
+
+      - name: Install XAMPP and VS Code (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          curl.exe -sSL --fail --retry 3 -o xampp.zip "https://downloads.sourceforge.net/project/xampp/XAMPP%20Windows/8.2.12/xampp-portable-windows-x64-8.2.12-0-VS16.zip"
+          tar.exe -xf xampp.zip -C C:\
+          curl.exe -sSL --fail --retry 3 -o vscode.zip "https://update.code.visualstudio.com/latest/win32-x64-archive/stable"
+          mkdir "$env:RUNNER_TEMP\vscode"
+          tar.exe -xf vscode.zip -C "$env:RUNNER_TEMP\vscode"
+          Stop-Service W3SVC, WAS -Force # IIS uses port 80 on this machine
+
+      - name: Open a project from htdocs (the extension has to start XAMPP)
+        run: ${{ matrix.node }} test/e2e/run.js "$RUNNER_TEMP/vscode" "${{ matrix.xampp }}/htdocs/my project"
+
+      - name: XAMPP keeps running after VS Code closes
+        run: |
+          curl -sSf -o /dev/null http://localhost/
+          "${{ matrix.mysqladmin }}" -u root ping
+
+      - name: Open a project from another folder
+        run: ${{ matrix.node }} test/e2e/run.js "$RUNNER_TEMP/vscode" "$RUNNER_TEMP/my project"
+
+      - name: Show the server logs
+        if: failure()
+        run: tail -n 40 ${{ matrix.xampp }}/{logs/error_log,apache/logs/error.log,var/mysql/*.err,mysql/data/mysql_error.log} 2>/dev/null || true
