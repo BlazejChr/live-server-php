@@ -30,7 +30,7 @@ function openLikeBrowser(url) {
       .get(url, { headers: { 'sec-fetch-dest': 'document' }, agent: false }, (res) => {
         let text = '';
         res.on('data', (chunk) => (text += chunk));
-        res.on('end', () => resolve(text));
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text }));
       })
       .on('error', reject);
   });
@@ -42,7 +42,9 @@ async function checkPage(root, targetPort) {
   fs.writeFileSync(page, PAGE);
   const proxy = await startProxy({ targetPort });
   try {
-    assert.match(await openLikeBrowser(proxy.origin + toUrlPath(page, root)), /^mysql ok<script>/);
+    const url = proxy.origin + toUrlPath(page, root);
+    const answer = await openLikeBrowser(url);
+    assert.match(answer.text, /^mysql ok<script>/, `${url}\n${JSON.stringify(answer, null, 2)}`);
   } finally {
     proxy.close();
   }

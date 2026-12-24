@@ -32,3 +32,9 @@ jobs:
       # A separate step, so it also proves that XAMPP outlives the process that started it.
       - name: Open PHP pages that use MySQL
         run: node test/smoke/xampp.js check
+      - name: Show what is running and the server logs
+        if: failure()
+        run: |
+          Get-NetTCPConnection -State Listen -LocalPort 80, 3306 -ErrorAction SilentlyContinue |
+            Select-Object LocalAddress, LocalPort, @{ n = 'Program'; e = { (Get-Process -Id $_.OwningProcess).Path } } | Format-Table -AutoSize
+          Get-Content C:\xampp\apache\logs\error.log, C:\xampp\php\logs\php_error_log -Tail 25 -ErrorAction SilentlyContinue
