@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { startProxy } = require('../../src/live');
 const platform = require('../../src/platform');
-const { startPhpServer, toUrlPath, waitForPorts } = require('../../src/xampp');
+const { isPortOpen, startPhpServer, toUrlPath, waitForPorts } = require('../../src/xampp');
 
 const XAMPP = platform.xamppPath;
 const HTDOCS = path.join(XAMPP, 'htdocs');
@@ -18,10 +18,13 @@ const PAGE = `<?php
 $db = mysqli_connect('localhost', 'root', '');
 echo mysqli_fetch_row(mysqli_query($db, "SELECT CONCAT('mysql', ' ok')"))[0];`;
 
-function start() {
+async function start() {
+  // Otherwise another server could pass for XAMPP.
+  for (const port of [80, 3306]) assert.equal(await isPortOpen(port), false, `port ${port} is taken`);
+
   const { file, args } = platform.startPlan(XAMPP, { apache: true, mysql: true });
   execFileSync(file, args, { windowsHide: true });
-  return waitForPorts([80, 3306], { timeoutMs: 60_000 }).then((isUp) => assert.ok(isUp, 'XAMPP did not start'));
+  assert.ok(await waitForPorts([80, 3306], { timeoutMs: 60_000 }), 'XAMPP did not start');
 }
 
 function openLikeBrowser(url) {

@@ -63,6 +63,8 @@ Pośrednik działa tylko na Twoim komputerze. Kod PHP nie musi nic wiedzieć o p
 
 **Warto wiedzieć:** wynik formularza wysłanego przez `POST` nie przeładowuje się sam, bo formularz wysłałby się drugi raz i w bazie mógłby się pojawić ten sam wpis dwa razy.
 
+**Jeśli port 80 zajmuje inny program** (na Windowsie często IIS), wtyczka powie, który to, zamiast otwierać złą stronę. Wyłącz ten program albo zmień port Apache w XAMPP-ie i w ustawieniach.
+
 ## Jak zbudowałem to z AI
 
 Kod napisał agent AI, Claude Code. Wolę pokazać, jak z nim pracowałem, niż to ukrywać, bo dobry wynik wymagał czegoś więcej niż jednego polecenia.

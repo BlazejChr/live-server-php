@@ -13,6 +13,7 @@ const {
   findReferrer,
   findWatchRoot,
   startPhpServer,
+  findForeignServer,
   isPortOpen,
   waitForPorts,
 } = require('./xampp');
@@ -160,6 +161,14 @@ async function openPage(uri) {
   if (!(await ensureXampp(settings))) return;
 
   const root = toUrlPath(page, settings.htdocs) ? settings.htdocs : folder;
+  const foreignServer = root === settings.htdocs && (await findForeignServer(settings.apachePort));
+  if (foreignServer) {
+    vscode.window.showErrorMessage(
+      `Port ${settings.apachePort} is used by ${foreignServer}, so Apache from XAMPP cannot start. Stop that program, or change the port in XAMPP and in the liveServerPhp.apachePort setting.`
+    );
+    return;
+  }
+
   const { proxy } = await getSite(root, settings);
   watch(findWatchRoot(folder, page));
 

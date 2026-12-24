@@ -27,6 +27,8 @@ jobs:
         run: |
           curl.exe -sSL --fail --retry 3 -o xampp.zip "https://downloads.sourceforge.net/project/xampp/XAMPP%20Windows/8.2.12/xampp-portable-windows-x64-8.2.12-0-VS16.zip"
           tar.exe -xf xampp.zip -C C:\
+      - name: Free port 80, which IIS uses on this machine
+        run: Stop-Service W3SVC, WAS -Force
       - name: Start Apache and MySQL the way the extension does
         run: node test/smoke/xampp.js start
       # A separate step, so it also proves that XAMPP outlives the process that started it.

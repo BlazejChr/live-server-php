@@ -63,6 +63,8 @@ The proxy listens only on your own computer. Your PHP code does not need to know
 
 **Good to know:** the result of a submitted `POST` form is not reloaded automatically, because that would send the form again and could add the same row to the database twice.
 
+**If another program uses port 80** (on Windows it is often IIS), the extension tells you which one instead of opening a wrong page. Stop that program, or change the Apache port in XAMPP and in the settings.
+
 ## How I built it with AI
 
 The code was written by an AI agent, Claude Code. I would rather show how I worked with it than hide it, because getting a reliable result took more than one prompt.

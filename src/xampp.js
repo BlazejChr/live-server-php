@@ -2,6 +2,7 @@
 
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 
@@ -145,6 +146,21 @@ function isPortOpen(port) {
   });
 }
 
+// Name of a web server other than Apache on this port (IIS is common on Windows), or null.
+function findForeignServer(port) {
+  return new Promise((resolve) => {
+    const options = { host: '127.0.0.1', port, method: 'HEAD', path: '/live-server-php', agent: false, timeout: 3000 };
+    const request = http.request(options, (response) => {
+      response.resume();
+      const name = response.headers.server;
+      resolve(name && !/apache/i.test(name) ? name : null);
+    });
+    request.on('timeout', () => request.destroy());
+    request.on('error', () => resolve(null));
+    request.end();
+  });
+}
+
 async function arePortsOpen(ports) {
   return (await Promise.all(ports.map(isPortOpen))).every(Boolean);
 }
@@ -165,6 +181,7 @@ module.exports = {
   findReferrer,
   findWatchRoot,
   startPhpServer,
+  findForeignServer,
   isPortOpen,
   arePortsOpen,
   waitForPorts,

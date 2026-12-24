@@ -4,6 +4,7 @@ const { spawnSync } = require('node:child_process');
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -15,6 +16,7 @@ const {
   findReferrer,
   findWatchRoot,
   startPhpServer,
+  findForeignServer,
   arePortsOpen,
   waitForPorts,
 } = require('../src/xampp');
@@ -49,6 +51,16 @@ function listen(port = 0) {
     servers.push(server);
     server.listen(port, '127.0.0.1', () => resolve(server));
   });
+}
+
+async function listenAs(name) {
+  const server = http.createServer((_req, res) => {
+    if (name) res.setHeader('server', name);
+    res.writeHead(404).end();
+  });
+  servers.push(server);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return server.address().port;
 }
 
 function close(server) {
@@ -255,4 +267,14 @@ test('relativeInside treats another Windows drive as outside', () => {
   const inside = relativeInside('C:\\xampp\\htdocs', 'c:\\xampp\\htdocs\\shop\\index.php', path.win32);
   assert.equal(inside, 'shop\\index.php');
   assert.equal(relativeInside('C:\\xampp\\htdocs', 'D:\\shop\\index.php', path.win32), null);
+});
+
+test('findForeignServer names another web server on the Apache port', async () => {
+  assert.equal(await findForeignServer(await listenAs('Microsoft-IIS/10.0')), 'Microsoft-IIS/10.0');
+});
+
+test('findForeignServer accepts Apache and servers that do not say who they are', async () => {
+  assert.equal(await findForeignServer(await listenAs('Apache/2.4.58 (Win64) PHP/8.2.12')), null);
+  assert.equal(await findForeignServer(await listenAs(null)), null);
+  assert.equal(await findForeignServer(await closedPort()), null);
 });
