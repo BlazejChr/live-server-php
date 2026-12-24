@@ -2,30 +2,23 @@
 
 const { win32: path } = require('node:path');
 
-function quote(text) {
-  return `'${text.replaceAll("'", "''")}'`;
-}
+const APACHE = 'apache\\bin\\httpd.exe';
+const MYSQL = 'mysql\\bin\\mysqld.exe --defaults-file=mysql\\bin\\my.ini --standalone';
 
-function startHidden(xampp, file, args = []) {
-  const command = `Start-Process -WindowStyle Hidden -WorkingDirectory ${quote(xampp)} -FilePath ${quote(path.join(xampp, file))}`;
-  return args.length ? `${command} -ArgumentList ${args.map(quote).join(',')}` : command;
-}
-
-// The same programs the XAMPP Control Panel runs. No admin rights are needed, and because
-// PowerShell launches them, they keep running after VS Code closes.
+// Runs the same commands as apache_start.bat and mysql_start.bat from XAMPP. No admin rights
+// are needed. Each part of the detour through PowerShell and cmd has a reason:
+// - Start-Process makes the servers independent of VS Code: they keep running after it closes
+//   and do not lock its files.
+// - "<nul >nul 2>&1" disconnects them from the hidden window. MySQL closes that window while
+//   starting, and when still connected to it, it often crashed.
 function startPlan(xampp, { apache, mysql }) {
-  const script = ["$ErrorActionPreference = 'Stop'"];
-  if (apache) script.push(startHidden(xampp, 'apache\\bin\\httpd.exe'));
-  if (mysql) {
-    const config = path.join(xampp, 'mysql\\bin\\my.ini');
-    script.push(
-      startHidden(xampp, 'mysql\\bin\\mysqld.exe', [`--defaults-file="${config}"`, '--standalone'])
-    );
-  }
-  return {
-    file: 'powershell.exe',
-    args: ['-NoProfile', '-NonInteractive', '-Command', script.join('; ')],
-  };
+  const programs = [apache && APACHE, mysql && MYSQL].filter(Boolean);
+  const command = programs.map((program) => `start /b ${program} <nul >nul 2>&1`).join(' & ');
+  const folder = `'${xampp.replaceAll("'", "''")}'`;
+  const script =
+    "$ErrorActionPreference = 'Stop'; " +
+    `Start-Process cmd.exe -WindowStyle Hidden -WorkingDirectory ${folder} -ArgumentList '/d /c ${command}'`;
+  return { file: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-Command', script] };
 }
 
 module.exports = {
