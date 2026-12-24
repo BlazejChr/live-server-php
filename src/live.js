@@ -49,6 +49,17 @@ function pathnameOf(url) {
   }
 }
 
+// Any website open in the same browser can send requests to localhost. Only the project's own
+// pages get through, plus ordinary links to it. Checking Host stops a foreign domain that
+// points at this computer (DNS rebinding).
+function isTrusted({ method, headers }, hosts) {
+  const { host, origin, 'sec-fetch-site': site, 'sec-fetch-dest': dest } = headers;
+  if (!hosts.includes(host)) return false;
+  if (site === 'same-origin' || site === 'none') return true;
+  if (site) return method === 'GET' && dest === 'document';
+  return !origin || hosts.some((trusted) => origin === `http://${trusted}`);
+}
+
 async function listen(server, firstPort) {
   for (let port = firstPort; ; port++) {
     try {
@@ -70,10 +81,15 @@ async function listen(server, firstPort) {
 async function startProxy({ targetPort, firstPort = 5580 }) {
   const sockets = new Set();
   const lastUrls = new Map();
+  let hosts = [];
   let timer;
   let pending;
 
   const server = http.createServer((req, res) => {
+    if (!isTrusted(req, hosts)) {
+      res.writeHead(403, { 'content-type': 'text/plain' });
+      return res.end('Live Server - PHP refused a request from another website.');
+    }
     const isDocument = req.headers['sec-fetch-dest'] === 'document';
     const script = clientScript(req.method === 'GET');
     const headers = { ...req.headers, connection: 'close' };
@@ -110,9 +126,8 @@ async function startProxy({ targetPort, firstPort = 5580 }) {
 
   server.on('upgrade', (req, socket) => {
     socket.on('error', () => {});
-    const { origin, host, 'sec-websocket-key': key } = req.headers;
-    const isForeign = origin && origin !== `http://${host}`;
-    if (req.url !== SOCKET_PATH || isForeign || !key) return socket.destroy();
+    const key = req.headers['sec-websocket-key'];
+    if (req.url !== SOCKET_PATH || !isTrusted(req, hosts) || !key) return socket.destroy();
 
     const accept = crypto
       .createHash('sha1')
@@ -129,6 +144,7 @@ async function startProxy({ targetPort, firstPort = 5580 }) {
   });
 
   const port = await listen(server, firstPort);
+  hosts = [`localhost:${port}`, `127.0.0.1:${port}`];
 
   return {
     origin: `http://localhost:${port}`,

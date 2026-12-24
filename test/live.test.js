@@ -30,11 +30,11 @@ function backendAnswer(req, res) {
   });
 }
 
-function request(path, { method = 'GET', dest = 'document', body } = {}) {
+function request(path, { method = 'GET', dest = 'document', body, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request(proxy.origin + path, {
       method,
-      headers: { 'sec-fetch-dest': dest },
+      headers: { 'sec-fetch-dest': dest, ...headers },
       agent: false, // tests reuse the port, so never reuse a connection
     });
     req.on('error', reject);
@@ -164,4 +164,31 @@ test('takes the next port when the first is busy', async () => {
   const second = await startProxy({ targetPort: 1, firstPort: 15580 });
   assert.notEqual(second.origin, proxy.origin);
   second.close();
+});
+
+test('refuses an address that only pretends to be local', async () => {
+  const { status, text } = await request('/index.php', { headers: { host: 'evil.example:15580' } });
+  assert.equal(status, 403);
+  assert.doesNotMatch(text, /<h1>/);
+});
+
+test('refuses a form sent by another website', async () => {
+  const fromBrowser = { 'sec-fetch-site': 'cross-site', origin: 'http://evil.example' };
+  const post = { method: 'POST', body: 'name=Ann' };
+  assert.equal((await request('/index.php', { ...post, headers: fromBrowser })).status, 403);
+  // An older browser sends only Origin.
+  assert.equal((await request('/index.php', { ...post, headers: { origin: 'http://evil.example' } })).status, 403);
+});
+
+test('refuses a page loaded in the background by another website', async () => {
+  const headers = { 'sec-fetch-site': 'cross-site' };
+  assert.equal((await request('/index.php', { dest: 'image', headers })).status, 403);
+  assert.equal((await request('/index.php', { dest: 'iframe', headers })).status, 403);
+});
+
+test('accepts forms of the project itself and links from other pages', async () => {
+  const own = { 'sec-fetch-site': 'same-origin', origin: proxy.origin };
+  assert.equal((await request('/index.php', { method: 'POST', body: 'a=1', headers: own })).status, 200);
+  assert.equal((await request('/index.php', { headers: { 'sec-fetch-site': 'cross-site' } })).status, 200);
+  assert.equal((await request('/index.php', { headers: { 'sec-fetch-site': 'none' } })).status, 200);
 });
