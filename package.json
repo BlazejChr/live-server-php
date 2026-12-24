@@ -1,0 +1,90 @@
+{
+  "name": "live-server-php",
+  "displayName": "Live Server - PHP",
+  "description": "One click from a PHP, CSS or JS file to the right page in the browser: starts XAMPP, opens the page and refreshes it on save.",
+  "version": "1.0.0",
+  "publisher": "blazejchr",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BlazejChr/live-server-php.git"
+  },
+  "keywords": [
+    "php",
+    "xampp",
+    "live server",
+    "live reload",
+    "inf.03"
+  ],
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Opening a page runs its PHP code."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "liveServerPhp.open",
+        "title": "Open with Live Server - PHP"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "liveServerPhp.open",
+          "when": "resourceLangId =~ /^(php|html|css|javascript)$/",
+          "group": "myGrp@liveServer"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "liveServerPhp.open",
+          "when": "resourceLangId =~ /^(php|html|css|javascript)$/",
+          "group": "navigation@-LiveServer"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Live Server - PHP",
+      "properties": {
+        "liveServerPhp.xamppPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Folder with XAMPP. Empty means the default one: `C:\\xampp` on Windows, `/opt/lampp` on Linux."
+        },
+        "liveServerPhp.apachePort": {
+          "type": "integer",
+          "default": 80,
+          "minimum": 1,
+          "maximum": 65535,
+          "scope": "machine",
+          "description": "Port Apache listens on."
+        },
+        "liveServerPhp.mysqlPort": {
+          "type": "integer",
+          "default": 3306,
+          "minimum": 1,
+          "maximum": 65535,
+          "scope": "machine",
+          "description": "Port MySQL listens on."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=10000 \"test/*.test.js\"",
+    "package": "./scripts/package.sh"
+  }
+}
