@@ -5,12 +5,13 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const net = require('node:net');
 const path = require('node:path');
 const vscode = require('vscode');
 
 const INDEX = `<?php
 $row = mysqli_fetch_row(mysqli_query(mysqli_connect('localhost', 'root', ''), "SELECT CONCAT('mysql', ' ok')"));
-file_put_contents(__DIR__ . '/visits.txt', "index v1 $row[0]\\n", FILE_APPEND);
+file_put_contents(__DIR__ . '/visits.txt', "host $_SERVER[HTTP_HOST]\\nindex v1 $row[0]\\n", FILE_APPEND);
 ?>
 <!doctype html>
 <link rel="stylesheet" href="css/style.css">
@@ -31,6 +32,14 @@ function createProject(root) {
   write('css/style.css', 'body { color: rgb(1, 1, 1); }\n');
   write('visits.txt', '');
   fs.chmodSync(path.join(root, 'visits.txt'), 0o666); // on Linux Apache runs as another user
+}
+
+function isPortOpen(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect(port, '127.0.0.1');
+    socket.on('connect', () => (socket.destroy(), resolve(true)));
+    socket.on('error', () => resolve(false));
+  });
 }
 
 exports.run = async () => {
@@ -64,4 +73,22 @@ exports.run = async () => {
   fs.writeFileSync(path.join(root, 'index.php'), INDEX.replace('index v1', 'index v2'));
   await waitFor('index v2 mysql ok', 15_000);
   console.log('  PHP change reloaded the page');
+
+  const host = visits().find((line) => line.startsWith('host ')).slice('host '.length);
+  const settings = vscode.workspace.getConfiguration('liveServerPhp');
+  const ports = [host.split(':')[1], settings.get('apachePort'), settings.get('mysqlPort')];
+  const areOpen = () => Promise.all(ports.map(isPortOpen));
+  assert.deepEqual(await areOpen(), [true, true, true]);
+  for (let round = 1; round <= 3; round++) {
+    await vscode.commands.executeCommand('liveServerPhp.stop');
+    assert.deepEqual(await areOpen(), [false, false, false], 'preview, Apache, MySQL still running');
+    const loadsBefore = loads();
+    await vscode.commands.executeCommand('liveServerPhp.open');
+    const deadline = Date.now() + 60_000;
+    while (loads() === loadsBefore) {
+      assert.ok(Date.now() < deadline, `the page did not open after restart ${round}. Running: ${await areOpen()}`);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  console.log('  stopped together with XAMPP and started again, 3 times');
 };

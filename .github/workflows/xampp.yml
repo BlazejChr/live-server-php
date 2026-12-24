@@ -41,7 +41,7 @@ jobs:
             xampp: /opt/lampp
             mysqladmin: /opt/lampp/bin/mysqladmin
             node: xvfb-run -a node
-            browser: firefox
+            browser: test/e2e/firefox.sh
           - os: windows-latest
             xampp: C:/xampp
             mysqladmin: C:/xampp/mysql/bin/mysqladmin.exe

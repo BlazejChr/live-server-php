@@ -3,7 +3,7 @@
 // Installs the packaged extension in a separate VS Code and runs suite.js inside it.
 // Usage: node test/e2e/run.js <VS Code folder> <project folder>
 // Replaces index.php, visit.php, visits.txt and css/style.css in the project folder.
-// Needs a real XAMPP. E2E_BROWSER can name a browser other than the default one.
+// Needs a real XAMPP. E2E_BROWSER can be a path to a browser other than the default one.
 
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -27,7 +27,7 @@ fs.writeFileSync(
     'telemetry.telemetryLevel': 'off',
     'update.mode': 'none',
     'chat.disableAIFeatures': true,
-    ...(process.env.E2E_BROWSER && { 'workbench.externalBrowser': process.env.E2E_BROWSER }),
+    ...(process.env.E2E_BROWSER && { 'workbench.externalBrowser': path.resolve(process.env.E2E_BROWSER) }),
   })
 );
 
