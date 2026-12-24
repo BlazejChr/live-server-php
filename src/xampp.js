@@ -167,10 +167,17 @@ async function arePortsOpen(ports) {
   return (await Promise.all(ports.map(isPortOpen))).every(Boolean);
 }
 
-async function waitForPorts(ports, { timeoutMs, intervalMs = 500, shouldStop = () => false }) {
+async function arePortsClosed(ports) {
+  return !(await Promise.all(ports.map(isPortOpen))).some(Boolean);
+}
+
+async function waitForPorts(
+  ports,
+  { until = arePortsOpen, timeoutMs, intervalMs = 500, shouldStop = () => false }
+) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline && !shouldStop()) {
-    if (await arePortsOpen(ports)) return true;
+    if (await until(ports)) return true;
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
   return false;
@@ -186,5 +193,6 @@ module.exports = {
   findForeignServer,
   isPortOpen,
   arePortsOpen,
+  arePortsClosed,
   waitForPorts,
 };

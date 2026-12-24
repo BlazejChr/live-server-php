@@ -18,6 +18,7 @@ const {
   startPhpServer,
   findForeignServer,
   arePortsOpen,
+  arePortsClosed,
   waitForPorts,
 } = require('../src/xampp');
 
@@ -146,6 +147,23 @@ test('waitForPorts resolves true once the server comes up', async () => {
   await new Promise((resolve) => setTimeout(resolve, 100));
   await listen(port);
   assert.equal(await waiting, true);
+});
+
+test('arePortsClosed is true only when no port accepts connections', async () => {
+  const [a, b] = [await listen(), await listen()];
+  const ports = [a.address().port, b.address().port];
+  await close(a);
+  assert.equal(await arePortsClosed(ports), false);
+  await close(b);
+  assert.equal(await arePortsClosed(ports), true);
+});
+
+test('waitForPorts can wait until the servers are down', async () => {
+  const server = await listen();
+  const waiting = waitForPorts([server.address().port], { until: arePortsClosed, timeoutMs: 3000, intervalMs: 20 });
+  setTimeout(() => server.close(), 100);
+  assert.equal(await waiting, true);
+  assert.equal(server.listening, false);
 });
 
 test('waitForPorts gives up after the timeout', async () => {

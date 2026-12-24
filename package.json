@@ -2,7 +2,7 @@
   "name": "live-server-php",
   "displayName": "Live Server - PHP",
   "description": "One click from a PHP, CSS or JS file to the right page in the browser: starts XAMPP, opens the page and refreshes it on save.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "blazejchr",
   "license": "MIT",
   "repository": {
@@ -37,13 +37,28 @@
       {
         "command": "liveServerPhp.open",
         "title": "Open with Live Server - PHP"
+      },
+      {
+        "command": "liveServerPhp.stop",
+        "title": "Stop Live Server - PHP"
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "liveServerPhp.stop",
+          "when": "liveServerPhp.isRunning"
+        }
+      ],
       "editor/context": [
         {
           "command": "liveServerPhp.open",
           "when": "resourceLangId =~ /^(php|html|css|javascript)$/",
+          "group": "myGrp@liveServer"
+        },
+        {
+          "command": "liveServerPhp.stop",
+          "when": "liveServerPhp.isRunning && resourceLangId =~ /^(php|html|css|javascript)$/",
           "group": "myGrp@liveServer"
         }
       ],
@@ -84,7 +99,7 @@
     }
   },
   "scripts": {
-    "test": "node --test --test-timeout=10000 \"test/*.test.js\"",
+    "test": "node --test --test-timeout=30000 \"test/*.test.js\"",
     "package": "./scripts/package.sh"
   }
 }

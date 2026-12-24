@@ -20,6 +20,7 @@ Wtyczka dobrze pasuje do ćwiczenia INF.03 i do każdego małego projektu PHP na
 - **Otwiera właściwą stronę z każdego pliku.** Z CSS lub JS otwiera stronę, która ten plik podlinkowuje, a nie listę folderów.
 - **Odświeża stronę po zapisie.** Zmiany w CSS widać bez przeładowania.
 - **Radzi sobie ze stronami szczegółów.** `film.php` potrzebuje `?id=3`, więc wtyczka otwiera ostatnio oglądany adres albo stronę, która do niego linkuje.
+- **Wyłącza się jednym kliknięciem, jak Live Server.** Gdy działa, przycisk pokazuje port. Kliknij go, żeby wyłączyć podgląd razem z XAMPP-em.
 - **Działa w każdym folderze,** nie tylko w `htdocs`.
 - **Nic po sobie nie zostawia.** Nie tworzy plików, folderów ani linków.
 
@@ -33,12 +34,14 @@ Potrzebujesz [VS Code](https://code.visualstudio.com/) i [XAMPP-a](https://www.a
 2. W VS Code otwórz **Extensions**, kliknij **...** i wybierz **Install from VSIX...**
 
 Potem otwórz plik z projektu i kliknij **Go Live PHP** na dolnym pasku albo kliknij plik prawym przyciskiem i wybierz **Open with Live Server - PHP**.
+Przycisk zmieni się w **PHP Port : 5580**, a kliknięcie go wyłączy podgląd i XAMPP-a. Inną stronę otworzysz w tym czasie z menu pod prawym przyciskiem.
+Jeśli XAMPP-a nie uda się wyłączyć, np. przez złe hasło, podgląd działa dalej i można kliknąć jeszcze raz.
 
 | | Windows | Linux |
 |---|---|---|
 | Jak startuje XAMPP | W tle, tak jak z panelu XAMPP-a | W terminalu, bo `sudo` pyta o hasło |
 | Co jest uruchamiane | `httpd.exe` i `mysqld.exe` | `lampp startapache` i `lampp startmysql` |
-| Jak go wyłączyć | Panel XAMPP-a | `sudo /opt/lampp/lampp stop` |
+| Jak wyłącza się XAMPP | Apache i MySQL dostają prośbę o zakończenie, więc baza zamyka się poprawnie | `lampp stopapache` i `lampp stopmysql` w tym samym terminalu |
 
 ### Ustawienia
 
@@ -63,6 +66,8 @@ Pośrednik działa tylko na Twoim komputerze. Kod PHP nie musi nic wiedzieć o p
 
 **Warto wiedzieć:** wynik formularza wysłanego przez `POST` nie przeładowuje się sam, bo formularz wysłałby się drugi raz i w bazie mógłby się pojawić ten sam wpis dwa razy.
 
+**Zamknięcie VS Code** wyłącza tylko podgląd. XAMPP działa, dopóki nie wyłączysz go przyciskiem, z panelu XAMPP-a (Windows) albo przez `sudo /opt/lampp/lampp stop` (Linux).
+
 **Jeśli port 80 zajmuje inny program** (na Windowsie często IIS), wtyczka powie, który to, zamiast otwierać złą stronę. Wyłącz ten program albo zmień port Apache w XAMPP-ie i w ustawieniach.
 
 ## Jak zbudowałem to z AI
@@ -80,7 +85,7 @@ Jak to wyglądało w tym projekcie:
 
 - **Najpierw plan, potem kod.** Na początku poprosiłem o sam plan. Po przeczytaniu odłożyłem tamten pomysł i poprosiłem o coś mniejszego, zanim powstał jakikolwiek kod.
 - **Wąski cel.** Pierwsza wersja miała robić dwie rzeczy: uruchomić XAMPP-a i otworzyć stronę. Cała reszta wyszła z używania.
-- **Krótkie pętle poprawek.** Sprawdzałem każdą wersję i odsyłałem konkretne uwagi: przycisk jest w złym miejscu, ma działać z każdego pliku i folderu, ma działać płynnie.
+- **Krótkie pętle poprawek.** Sprawdzałem każdą wersję i odsyłałem konkretne uwagi: przycisk jest w złym miejscu, ma działać z każdego pliku i folderu, ma działać płynnie, wyłączenie ma zatrzymać też XAMPP-a.
 - **Jasne granice.** Wymagałem, żeby wtyczka nic nie zostawiała w systemie. Wcześniejsza wersja linkowała foldery projektów do `htdocs`, obecna już tego nie robi.
 - **Rozumiem, co publikuję.** Pytałem, czemu strona ma inny port, czy formularze dalej działają, jak PHP łączy się z MySQL i na jakiej zasadzie działa całość. Odpowiedzi są w sekcji „Jak to działa”.
 - **Dowody zamiast obietnic.** Mój agent jest ustawiony tak, że najpierw pisze test, który nie przechodzi, a dopiero potem kod. Gotowa wtyczka była też uruchamiana w osobnych oknach VS Code z prawdziwą przeglądarką. Wyszły w ten sposób prawdziwe błędy, np. zepsute adresy folderów ze znakiem `#` w nazwie.
@@ -105,7 +110,7 @@ npm run package   # buduje oba pliki VSIX w dist/ (wymaga bash i zip)
 | [`src/live.js`](src/live.js) | Pośrednik i odświeżanie |
 | [`src/platform/`](src/platform) | Jedyny kod, który różni się między Windowsem a Linuksem |
 
-Testy uruchamiają się na Windowsie i Linuksie po każdym pushu. [Osobny test](.github/workflows/xampp.yml) instaluje gotowe paczki w VS Code na czystym Windowsie i Linuksie z prawdziwym XAMPP-em. Wtyczka musi sama uruchomić XAMPP-a, otworzyć stronę, która czyta dane z MySQL, i odświeżyć ją w przeglądarce po zmianie.
+Testy uruchamiają się na Windowsie i Linuksie po każdym pushu. [Osobny test](.github/workflows/xampp.yml) instaluje gotowe paczki w VS Code na czystym Windowsie i Linuksie z prawdziwym XAMPP-em. Wtyczka musi sama uruchomić XAMPP-a, otworzyć stronę, która czyta dane z MySQL, odświeżyć ją w przeglądarce po zmianie, a potem trzy razy wyłączyć wszystko i włączyć ponownie.
 
 ## Podobne projekty
 

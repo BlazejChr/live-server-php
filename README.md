@@ -20,6 +20,7 @@ It is a good fit for INF.03 practice, and for any small PHP project that runs on
 - **Opens the right page from any file.** From a CSS or JS file it opens the page that links to it, not a folder list.
 - **Refreshes the page when you save.** CSS changes appear without a reload.
 - **Handles details pages.** `film.php` needs `?id=3` to work, so it opens the last address you viewed, or the page that links to it.
+- **Stops with one click, like Live Server.** While it runs, the button shows the port. Click it to stop the preview together with XAMPP.
 - **Works in any folder,** not only in `htdocs`.
 - **Leaves nothing behind.** It creates no files, folders or links.
 
@@ -33,12 +34,14 @@ You need [VS Code](https://code.visualstudio.com/) and [XAMPP](https://www.apach
 2. In VS Code open **Extensions**, click **...** and choose **Install from VSIX...**
 
 Then open a project file and click **Go Live PHP** in the status bar, or right-click a file and choose **Open with Live Server - PHP**.
+The button changes to **PHP Port : 5580**, and clicking it stops the live preview and XAMPP. To open another page in the meantime, use the right-click menu.
+If XAMPP cannot be stopped, for example after a wrong password, the preview stays on and you can click again.
 
 | | Windows | Linux |
 |---|---|---|
 | How XAMPP starts | In the background, like from the XAMPP Control Panel | In a terminal, because `sudo` asks for your password |
 | What is run | `httpd.exe` and `mysqld.exe` | `lampp startapache` and `lampp startmysql` |
-| How to stop it | XAMPP Control Panel | `sudo /opt/lampp/lampp stop` |
+| How XAMPP stops | Apache and MySQL are asked to end by themselves, so the database is closed properly | `lampp stopapache` and `lampp stopmysql` in the same terminal |
 
 ### Settings
 
@@ -63,6 +66,8 @@ The proxy listens only on your own computer. Your PHP code does not need to know
 
 **Good to know:** the result of a submitted `POST` form is not reloaded automatically, because that would send the form again and could add the same row to the database twice.
 
+**Closing VS Code** stops only the preview. XAMPP keeps running until you stop it with the button, the XAMPP Control Panel (Windows) or `sudo /opt/lampp/lampp stop` (Linux).
+
 **If another program uses port 80** (on Windows it is often IIS), the extension tells you which one instead of opening a wrong page. Stop that program, or change the Apache port in XAMPP and in the settings.
 
 ## How I built it with AI
@@ -80,7 +85,7 @@ What that looked like in this project:
 
 - **Plan before code.** My first request was for a plan only. After reading it I shelved that idea and asked for something smaller, before any code existed.
 - **A narrow goal.** The first version had to do two things: start XAMPP and open the page. Everything else came from using it.
-- **Short feedback loops.** I tried each version and sent back specific corrections: the button is in the wrong place, it must work from any file and folder, it must feel seamless.
+- **Short feedback loops.** I tried each version and sent back specific corrections: the button is in the wrong place, it must work from any file and folder, it must feel seamless, stopping it must also stop XAMPP.
 - **Clear limits.** I required that the extension leaves nothing behind in the system. An earlier version linked project folders into `htdocs`; the current one does not.
 - **Understanding what I ship.** I asked why the page uses another port, whether forms still work, how MySQL is reached and how the whole thing works. "How it works" above answers those questions.
 - **Evidence instead of promises.** My agent is set up to write a failing test first and the code second. The finished extension was also run in separate VS Code windows with a real browser. This caught real bugs, such as broken addresses for folders with `#` in the name.
@@ -105,7 +110,7 @@ npm run package   # builds both VSIX files into dist/ (needs bash and zip)
 | [`src/live.js`](src/live.js) | Proxy and live refresh |
 | [`src/platform/`](src/platform) | The only code that differs between Windows and Linux |
 
-The tests run on Windows and Linux after every push. A [separate check](.github/workflows/xampp.yml) installs the finished packages in VS Code on clean Windows and Linux machines with a real XAMPP. The extension has to start XAMPP, open a page that reads from MySQL and refresh it in the browser after a change.
+The tests run on Windows and Linux after every push. A [separate check](.github/workflows/xampp.yml) installs the finished packages in VS Code on clean Windows and Linux machines with a real XAMPP. The extension has to start XAMPP, open a page that reads from MySQL, refresh it in the browser after a change, then stop and start everything again three times.
 
 ## Similar projects
 
